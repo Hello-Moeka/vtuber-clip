@@ -711,3 +711,153 @@ def test_mixer_multitrack_bgm_and_boundary_diagnostics(tmp_path: Path) -> None:
     assert len(rep.bgm_tracks_used) == 2
     assert len(rep.boundary_diagnostics) == 2
     assert all(not d["onset_clip_risk"] and not d["tail_clip_risk"] for d in rep.boundary_diagnostics)
+
+
+def test_qa_frame_cleanup_and_bgm_attribution_meta(tmp_path: Path) -> None:
+    from vclip.render.hq_renderer import HQTimeline, _write_bilibili_meta
+    from vclip.utils.inspector import extract_hq_qa_frames
+
+    # 1. Stale qa_*.png files are purged before fresh extraction
+    ffmpeg_bin = find_ffmpeg(AppConfig())
+    mp4_p = tmp_path / "mini.mp4"
+    run_ffmpeg(
+        [
+            "-y",
+            "-f",
+            "lavfi",
+            "-i",
+            "color=c=black:s=640x360:r=30:d=2",
+            "-c:v",
+            "libx264",
+            "-preset",
+            "ultrafast",
+            "-pix_fmt",
+            "yuv420p",
+            str(mp4_p),
+        ],
+        ffmpeg_bin=ffmpeg_bin,
+    )
+    qa_dir = tmp_path / "qa"
+    qa_dir.mkdir(parents=True, exist_ok=True)
+    stale = qa_dir / "qa_99_stale_old.png"
+    stale.write_bytes(b"stale")
+
+    script = {
+        "schema_version": "3.0",
+        "title": "版权署名与旧帧清理测试",
+        "vtuber_name": "测试主播",
+        "segments": [{"id": "seg_01", "start": 0.0, "end": 2.0, "topic": "开场", "curated_cues": []}],
+        "bgm_tracks": [
+            {
+                "name": "Fluffing a Duck",
+                "path": "assets/bgm/library/Fluffing_a_Duck.mp3",
+                "attribution": '"Fluffing a Duck" Kevin MacLeod (incompetech.com) CC BY 4.0',
+            }
+        ],
+    }
+    extracted = extract_hq_qa_frames(mp4_p, script, qa_dir)
+    assert not stale.exists()
+    assert len(extracted) >= 1 and Path(extracted[0]["png_path"]).exists()
+
+    # 2. _write_bilibili_meta preserves bgm_tracks copyright attribution
+    tl = HQTimeline(script, fps=30.0)
+    meta_p = _write_bilibili_meta(script, tl, [], tmp_path / "bilibili_meta.md")
+    meta_txt = meta_p.read_text(encoding="utf-8")
+    assert "【配乐版权署名】" in meta_txt
+    assert "Kevin MacLeod" in meta_txt
+
+
+def test_skill_media_tools_atomic_subcommands(tmp_path: Path) -> None:
+    import json
+    import subprocess
+    import sys
+    import numpy as np
+    import soundfile as sf
+
+    root = Path(__file__).resolve().parents[1]
+    tools_py = root / ".agents" / "skills" / "vtuber-clip" / "scripts" / "media_tools.py"
+    assert tools_py.is_file()
+
+    # 1. check-font (using system msyhbd.ttc or fallback if missing)
+    font_cand = Path(r"C:\Windows\Fonts\msyhbd.ttc")
+    if font_cand.exists():
+        p_font = subprocess.run(
+            [sys.executable, str(tools_py), "check-font", "--text", "测试中文！\U0010ffff", "--font", str(font_cand)],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            check=True,
+        )
+        res_font = json.loads(p_font.stdout)
+        assert res_font["tool"] == "check-font"
+        assert res_font["results"][0]["missing_chars"] == ["\U0010ffff"]
+
+    # 2. snap-cuts finds quiet valley between two tone bursts
+    sr = 16000
+    t = np.arange(sr * 4, dtype=np.float32) / sr
+    sig = np.zeros_like(t)
+    sig[(t >= 0.2) & (t <= 1.4)] = 0.25 * np.sin(2.0 * np.pi * 440.0 * t[(t >= 0.2) & (t <= 1.4)])
+    sig[(t >= 2.2) & (t <= 3.6)] = 0.25 * np.sin(2.0 * np.pi * 440.0 * t[(t >= 2.2) & (t <= 3.6)])
+    wav_p = tmp_path / "cuts.wav"
+    sf.write(str(wav_p), sig, sr, subtype="PCM_16")
+
+    p_snap = subprocess.run(
+        [sys.executable, str(tools_py), "snap-cuts", str(wav_p), "--points", "1.35,2.25", "--window", "0.55"],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=True,
+    )
+    res_snap = json.loads(p_snap.stdout)
+    assert len(res_snap["results"]) == 2
+    assert 1.4 <= res_snap["results"][0]["snapped_s"] <= 2.2
+    assert res_snap["results"][0]["below_threshold"] is True
+
+    # 3. sync-audio detects known offset between dry audio and shifted video reference track
+    rng = np.random.default_rng(42)
+    dry_len = int(1.5 * sr)
+    dry_sig = (0.3 * np.sin(2.0 * np.pi * 310.0 * (np.arange(dry_len) / sr)) + 0.08 * rng.standard_normal(dry_len)).astype(np.float32)
+    dry_wav = tmp_path / "dry.wav"
+    sf.write(str(dry_wav), dry_sig, sr, subtype="PCM_16")
+
+    vid_audio = np.zeros(int(4.0 * sr), dtype=np.float32)
+    offset_samples = int(1.25 * sr)
+    vid_audio[offset_samples : offset_samples + dry_len] = dry_sig * 0.25
+    vid_wav = tmp_path / "vid_ref.wav"
+    sf.write(str(vid_wav), vid_audio, sr, subtype="PCM_16")
+
+    ffmpeg_bin = find_ffmpeg(AppConfig())
+    vid_mp4 = tmp_path / "vid_ref.mp4"
+    run_ffmpeg(
+        [
+            "-y",
+            "-f",
+            "lavfi",
+            "-i",
+            "color=c=black:s=320x240:r=30:d=4",
+            "-i",
+            str(vid_wav),
+            "-c:v",
+            "libx264",
+            "-preset",
+            "ultrafast",
+            "-pix_fmt",
+            "yuv420p",
+            "-c:a",
+            "aac",
+            "-shortest",
+            str(vid_mp4),
+        ],
+        ffmpeg_bin=ffmpeg_bin,
+    )
+
+    p_sync = subprocess.run(
+        [sys.executable, str(tools_py), "sync-audio", str(vid_mp4), str(dry_wav)],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=True,
+    )
+    res_sync = json.loads(p_sync.stdout)
+    assert res_sync["offset_s"] == pytest.approx(1.25, abs=0.04)
+    assert res_sync["correlation"] > 0.75

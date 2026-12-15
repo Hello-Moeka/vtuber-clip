@@ -97,8 +97,22 @@ def check(config: Path = typer.Option(Path("config.yaml"), "--config", help="配
     except Exception as exc:
         table.add_row("PyTorch CUDA + HDemucs", "[red]FAIL[/red]", str(exc))
 
-    # Optional singing-BGM 3-stage vocal separation extras
+    # Optional enhanced vocal separation extras (UVR5 BS-RoFormer + DBS + ClearVoice)
     opt_parts: list[str] = []
+    try:
+        import audio_separator  # noqa: F401
+
+        opt_parts.append("UVR5(audio-separator): 已安装")
+    except ImportError:
+        opt_parts.append("UVR5(audio-separator): 未装(可选)")
+    try:
+        import onnxruntime as ort
+
+        provs = ort.get_available_providers()
+        has_cuda_ep = "CUDAExecutionProvider" in provs
+        opt_parts.append(f"ONNXRuntime: {'GPU' if has_cuda_ep else 'CPU'}")
+    except ImportError:
+        opt_parts.append("ONNXRuntime: 未装(可选)")
     try:
         import dbs  # noqa: F401
 
@@ -501,12 +515,20 @@ def hq_render(
     audio_dir: Optional[Path] = typer.Option(None, "--audio-dir", "-a", help="包含 master_mix.wav 的混音目录"),
     out_dir: Optional[Path] = typer.Option(None, "--out-dir", "-o", help="成品输出目录（默认 output/<录播名>/HQ_v3_调研对齐成品）"),
     recomposite_only: bool = typer.Option(False, "--recomposite-only", help="复用已有 1080p 纯净底片秒级重合成花字/字幕/运镜"),
-    skip_covers: bool = typer.Option(False, "--skip-covers", help="跳过自动探帧封面与 vtuber_art_brief 生成"),
-    qa_frames: bool = typer.Option(True, "--qa-frames/--no-qa-frames", help="自动从成片抽取关键核验帧供肉眼/多模态验收"),
+    skip_covers: bool = typer.Option(
+        True,
+        "--skip-covers/--with-covers",
+        help="默认跳过封面探帧与生成（用户单独做封面）；如需生成加 --with-covers",
+    ),
+    qa_frames: bool = typer.Option(
+        False,
+        "--qa-frames/--no-qa-frames",
+        help="可选：从成片抽取关键核验帧（默认关闭以加快出片，排查问题时开启）",
+    ),
     profile: Optional[Path] = typer.Option(None, "--profile", "-p", help="覆盖主播档案 YAML 路径"),
     config: Path = typer.Option(Path("config.yaml"), "--config"),
 ) -> None:
-    """渲染旗舰 1080p@30fps B站成片、剪映 11.9.3 双轨分轨素材包、封面包与多模态质检抽帧。"""
+    """渲染旗舰 1080p@30fps B站成片、剪映 11.9.3 双轨分轨素材包与投稿元数据（默认跳过封面与抽帧以极速出片）。"""
     from vclip.render.hq_renderer import recomposite_hq_only, render_hq_deliverable
     from vclip.utils.inspector import extract_hq_qa_frames
 
@@ -550,12 +572,18 @@ def hq_render(
 @app.command("hq-pipeline")
 def hq_pipeline(
     script_json: Path = typer.Argument(..., help="编写好的 director_script.json 路径"),
-    vocal_mode: str = typer.Option("selective_v7", "--vocal-mode", help="selective_v7 | hdemucs | full_3stage"),
+    vocal_mode: str = typer.Option(
+        "auto",
+        "--vocal-mode",
+        help="auto | uvr5_roformer | selective_v7 | hdemucs | full_3stage",
+    ),
     out_dir: Optional[Path] = typer.Option(None, "--out-dir", "-o", help="成品输出目录"),
     force_vocals: bool = typer.Option(False, "--force-vocals", help="强制重跑人声分离"),
+    skip_covers: bool = typer.Option(True, "--skip-covers/--with-covers", help="默认跳过封面生成（用户单独做封面）"),
+    qa_frames: bool = typer.Option(False, "--qa-frames/--no-qa-frames", help="默认关闭产后抽帧以加快出片，排查问题时加 --qa-frames"),
     config: Path = typer.Option(Path("config.yaml"), "--config"),
 ) -> None:
-    """旗舰一键合成流水线：audit -> vocals -> mix -> hq-render（含自动抽帧核验）。"""
+    """旗舰一键合成流水线：audit -> vocals -> mix -> hq-render（默认极速直出）。"""
     sp = script_json.resolve()
     audit(target_json=sp, profile=None, config=config)
     vocals(source=sp, out_dir=sp.parent / "audio_hq", mode=vocal_mode, force=force_vocals, config=config)
@@ -566,8 +594,8 @@ def hq_pipeline(
         audio_dir=mix_dir,
         out_dir=out_dir,
         recomposite_only=False,
-        skip_covers=False,
-        qa_frames=True,
+        skip_covers=skip_covers,
+        qa_frames=qa_frames,
         profile=None,
         config=config,
     )

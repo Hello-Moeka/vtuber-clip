@@ -1,73 +1,75 @@
 ---
 name: vtuber-clip
 description: >-
-  制作、重设计或精修 B 站虚拟主播（VUP）杂谈与互动直播切片。支持从录播视频/压缩包自动完成语音情绪转写、直播间 UI 坐标尺探帧、带歌伴奏防吞字人声分离、去 AI 味真人手工风导演脚本编排、1080p 成片压制、剪映专业版 11.9.3 双轨精修素材包导出及 vtuber-art 封面需求单移交。当用户要求剪切片、做 VUP 二创切片、优化切片节奏/字幕/花字或排查吞人声与 AI 感问题时激活本技能。
+  制作、重设计或精修 B 站虚拟主播（VUP）视频切片与合成二创。覆盖 16:9 杂谈与弹幕互动（含三幕反差喜剧、多梗串烧）、3:4/9:16 竖屏切片与外部素材插播、绿幕 Live2D 自我介绍/独立录音台本读文合成、横版特效歌切/日系杂志 PV（含可选 HDR 杜比视界与 Hi-Res 无损）及旧片去 AI 味返修；同步交付剪映专业版 11.9.3 双轨精修包与投稿元数据。当用户要求剪切片、做歌切 PV、绿幕抠像合成、竖屏搞笑二创、优化字幕花字节奏或排查吞人声与 AI 感时激活本技能。
 metadata:
-  short-description: B站虚拟主播手工风 AI 切片全流程
+  short-description: B站虚拟主播全形态手工风切片与合成流水线
 ---
 
-# B 站虚拟主播手工风切片流水线（`vtuber-clip`）
+# B 站虚拟主播全形态手工风切片流水线（`vtuber-clip`）
 
-本技能将直播录播转化为贴近 **B 站高赞真人切片 man 手工质感** 的 `1920×1080 @ 30fps` 旗舰成片，同时同步交付 **剪映专业版（含 6.0~11.9+ 加密草稿版本）双轨无损分轨精修包**、速成横版封面与可直接联动 `vtuber-art` 的封面需求单。
-
-## 核心美学铁律（先读再动笔）
-
-1. **先看原片标尺帧，严禁盲猜构图与 `MarginV`**：任何新主播或新直播间布局，必须先抽帧叠加像素标尺查看粉丝牌、桌宠、底部滚字条与左侧弹幕列真实坐标。例如底部 `y=808..862` 有粉丝铭牌时，盲目抬高 `MarginV=135` 反而撞字，贴底 `MarginV=40` 配 `soft_bottom_vignette` 才最干净。
-2. **彻底去 AI 弹窗味**：
-   - **禁止**网页毛玻璃圆角卡片、胶囊徽章、三段式「四字总结标签 + 大字 +（百科括号解说）」与 AI 套话（`当场破防`、`老板震怒`、`彻底破案`、`惨遭已读不回`）。
-   - **禁止**句句局部染黄关键词（`highlight_words` 默认置空 `[]`），仅在全片 1~3 句真正破音/暴言处用 `emotion: "rage"` 切换整行描边色。
-   - **优先真实弹幕裁切放大**：主播读弹幕互动时，从原直播画面弹幕列按像素 `crop_box` 截取真实弹幕（挑选无高光光斑的干净帧）配 `accent: "clean"` 与 `left_blur` 局部羽化衬底弹出，绝不凭空伪造聊天气泡。
-3. **听感自然克制，严防吞高音**：
-   - 原片含有人声演唱 BGM 时，必须使用 `selective_v7` 台词保护分离（`DBS speech` 压制句间伴奏歌声 + 高音呐喊/笑声窗口回补 `dbs_sfx` + `-3.0 dB` 自动防吞字兜底 + `MossFormer2_SE_48K`），核验逐句 RMS 无异常跌落。
-   - 运镜只用三次 `smoothstep` 缓动、`cut_zoom` 切点跳近景或 `release_s: 0` 保持到切点，禁止切镜前匆忙缩回 `1.0x`；1 分钟内短切片音效控制在 `2~5` 枚轻音量（`0.24~0.34`）、BGM 断电留白 `0~1` 次。
+本技能将直播录播、绿幕素材或翻唱片段转化为贴近 **B 站高赞真人手工质感** 的成品视频，并同步交付 **剪映专业版（6.0~11.9+ 加密草稿版）双轨无损分轨精修包** 与投稿元数据（封面由用户独立制作，默认不生成封面）。
 
 ---
 
-## 标准五步执行工作流
+## 四条跨模式通用铁律（先读再动笔）
 
-所有 CLI 命令统一通过本技能自带的桥接脚本调用（自动定位当前工作区或本机 `VCLIP_HOME` 下的 `vclip` 引擎，兼容任意工作目录）：
-`python "<本技能目录>/scripts/run_vclip.py" <子命令> [参数...]`
+1. **先侦察再定型（Probe + 音频性质判定 + 坐标尺探帧）**
+   - 严禁盲猜原片分辨率、帧率、绿幕底色、`MarginV` 安全区或盲跑人声分离。
+   - 先核实输入结构（单录播 / 绿幕+独立干声 / 主片+外部插播 B-roll / 翻唱整歌）及原音性质（带人声 BGM / 纯器乐 / 纯净干声 / 不可破坏原唱伴奏），并执行像素坐标尺探帧。
+2. **分叉前置对齐与样本先行门禁**
+   - 开放式需求或关键分叉（画幅 `16:9` vs `3:4` vs `9:16`、AI 背景、BGM 选曲、字体气质、剧情起止）先出方案并**在同回合调用 `ask_question`**（禁止只写“请确认”却漏调工具）。
+   - 复杂 GPU / PV / HDR 长渲染前，必须先渲 **`15~20s` 高能转场样片**确认；启用 HDR/杜比视界时全片前必跑 **3 秒色彩/VUI/RPU 冒烟测试**。
+3. **彻底去 AI 味 + 风格化字画一体**
+   - 禁止网页毛玻璃卡片、胶囊徽章、三段式「标签+大字+(括号百科)」、AI 套话（`当场破防/老板震怒/彻底破案/惨遭已读不回`）及句句染黄关键词（`highlight_words` 默认 `[]`）。
+   - 字体不再单一绑死默认圆体：按内容气质选型后，必须用 `media_tools.py check-font` 实测台词零缺字（禁止静默缺符号或宋体回退）。
+4. **极速直出交付与音频硬门禁**
+   - 带人声 BGM 杂谈用 `uvr5_roformer` 并行双分支 + `orig_48k.wav` 零漂移 + `vocal_sfx_windows` 双端防吞；纯干声免分离；歌切严禁破坏原唱伴奏；切点用 `media_tools.py snap-cuts` 吸附 `<-34 dB` 静音谷。
+   - **默认免 Agent 产后审查、尽快出片**：程序化数值校验（`audit` 零 ERROR、`mix_report` 达标、产物文件齐备）通过后**立即展示成片给用户人工检查**，不再默认抽取 `qa_frames/` 或用 `read_file` 逐帧看图/逐段试听拖慢出片（`--qa-frames` 与 `audio-preview` 仅作按需排障工具）；**默认不生成封面**。
+5. **成片交付后必做：满意度提问与意见收集**
+   - 每次输出成片（含样片或终片）并列出可点击文件链接后，**必须在同回合调用 `ask_question`**，向用户收集：① 整体满意度；② 需要微调或用于后续迭代的具体维度与意见。收到反馈后先落实当次精修，并将可复用的偏好沉淀至主播档案或 Skill 规范。
 
-### 阶段 1：素材接入、转写分析与 UI 坐标尺探帧
-1. 若输入为 `.zip` 压缩包，先解压视频（及可选同名 `.xml` 弹幕）至引擎 `input/` 目录；首次运行可执行 `check` 核对 GPU、FFmpeg 与字体栈。
-2. 执行多信号转写与情绪分析：
-   ```powershell
-   python "<本技能目录>/scripts/run_vclip.py" analyze "input/<录播>.mp4" --profile <主播档案或default>
-   ```
-3. 执行 **UI 坐标尺探帧**，并用 `read_file` 肉眼查看生成的 `*_ruler.png`：
-   ```powershell
-   python "<本技能目录>/scripts/run_vclip.py" inspect-frames "input/<录播>.mp4" --count 4
-   ```
-   记录：① 主播面部中心 `face_anchor`；② 底部 UI 分布与最佳字幕 `subtitle_margin_v`；③ 左侧弹幕列起止像素区；④ 原片是否带人声 BGM。
+---
 
-### 阶段 2：创作方向对齐与导演脚本编排
-1. 按素材长度与节目结构读取对应模式说明：
-   - **单点爆梗 / 日常破防 / 读弹幕互动（35~90s）** → 读 [单点杂谈精剪模式](modes/single-gag-chat.md)
-   - **多包袱串烧 / 全场盘点合集（90~180s）** → 读 [多梗串烧合集模式](modes/multi-gag-montage.md)
-   - **旧切片返修 / 去 AI 味重设计** → 读 [切片诊断与重设计模式](modes/redesign-and-polish.md)
-2. 若为首次为该主播制作或关键风格（全景 vs 裁切、字体气质、叙事起止跨度）存在明显分叉，先整理候选切入点并用 `ask_question` 与用户对齐；若用户已明确委托全权制作，按推荐手工风默认推进。
-3. 如需截取原片真实弹幕，先在弹幕出现秒数附近运行 `inspect-frames --at "t1,t2,..." --roi "x,y,w,h"` 挑选无特效光斑遮挡的干净原帧，确认四角完整不裁字。
-4. 对照 [`director_script` 字段规范](references/director-script-schema.md) 与 [B站 170 样本反 AI 红线](references/bili-170-benchmark-and-anti-ai.md)，创建/更新 `profiles/<主播>.yaml` 与 `work/<录播>/director_script.json`，然后运行脚本自动体检直至零 `ERROR`、消除不合理 `WARN`：
-   ```powershell
-   python "<本技能目录>/scripts/run_vclip.py" audit "work/<录播>/director_script.json"
-   ```
+## 第 0 步：任务分诊路由（必选对应模式）
 
-### 阶段 3：防吞字人声分离与广播级母带混音
-参照 [直播人声分离避坑手册](references/audio-separation-playbook.md) 选择分离模式（含唱歌 BGM 必选 `selective_v7`，纯器乐/清谈可选 `hdemucs`）：
+根据素材与目标只读取匹配的 1 个模式文件：
+
+| 素材与节目形态 | 适用特征 | 读取模式文档 |
+| :--- | :--- | :--- |
+| **16:9 单点杂谈 / 三幕喜剧** | `35~140s`，单事件吐槽、弹幕对线、或「立 Flag→现世报→洗脑绝杀」三幕长切 | [单点杂谈与三幕喜剧](modes/single-gag-chat.md) |
+| **16:9 多包袱串烧 / 盘点合集** | `90~180s`，跨长时间轴剔除冷场/谢礼物，浓缩多段子（含冷开场与章节） | [多梗串烧合集](modes/multi-gag-montage.md) |
+| **竖屏短视频（3:4 / 9:16）与外部插播** | 横屏改竖屏重裁切、口语“4:3 竖屏”(`1080×1440`)、或中段插播外部原梗视频 | [竖屏与外部插播](modes/portrait-and-broll.md) |
+| **绿幕 Live2D 自我介绍 / 台本读文** | 纯绿幕视频 + 独立干声或无 BGM 原声、AI 背景/实拍附图、`1080p60` 超分视差 | [绿幕 Live2D 合成](modes/greenscreen-live2d.md) |
+| **横版特效歌切与日系杂志 PV** | `60fps` 整歌翻唱、逐字动能歌词、多版式防旧歌词分镜、可选 HDR/DV P8.4/Hi-Res | [横版特效歌切与 PV](modes/song-clip-pv.md) |
+| **旧切片返修 / 去 AI 味重设计** | 排查吞人声、AI 弹窗感、机械推镜、字体割裂、分镜乱或字幕错听 | [旧切片诊断与返修](modes/redesign-and-polish.md) |
+
+---
+
+## 统一脚本与参考手册
+
+所有 CLI 调用通过本技能内置的跨工作区桥接器运行（自动定位引擎目录与 `.venv`，兼容任意工作区）：
+
 ```powershell
-python "<本技能目录>/scripts/run_vclip.py" vocals "work/<录播>/director_script.json" --mode selective_v7
-python "<本技能目录>/scripts/run_vclip.py" mix "work/<录播>/director_script.json"
-```
-检查 `audio_hq/vocal_qa_report.json`（确认高音句无 `<-4 dB` 异常吞字，句间伴奏明显压低）与 `audio_hq_mix/mix_report.json`（确认响度约 `-15.5 LUFS`、真峰值 `<=-1.0 dBTP`、削波 `0`、同步误差 `<5 ms`）。
+# 1. 标准 vclip 引擎管线（16:9@30fps 单源杂谈主干：check / analyze / inspect-frames / audit / vocals / mix / hq-render / hq-pipeline）
+python "<本技能目录>/scripts/run_vclip.py" <子命令> [参数...]
 
-### 阶段 4：1080p 旗舰渲染（支持 5 秒极速重合成）
-```powershell
-python "<本技能目录>/scripts/run_vclip.py" hq-render "work/<录播>/director_script.json"
+# 2. 跨模式 JSON 原子工具箱（字体字形检测 / 静音谷吸附 / 双素材 FFT 对口型 / 片段实听导出）
+python "<本技能目录>/scripts/media_tools.py" <check-font|snap-cuts|sync-audio|audio-preview> [参数...]
 ```
-- 若后续仅修改字幕错字、花字文案、弹幕框坐标、贴纸或运镜（未改 `segments` 剪辑切点与混音），加 `--recomposite-only` 直接复用 `1080p纯净无字幕.mp4` 秒级重出成片。
-- 也可在写完 `director_script.json` 后直接用 `hq-pipeline` 一条命令串行跑完 `audit -> vocals -> mix -> hq-render`。
 
-### 阶段 5：多模态实帧验收与封面联动交付
-1. 用 `read_file` 逐张检查 `work/<录播>/qa_frames/` 下自动抽取的关键帧，对照 [出片前 10 项必检清单](references/qa-checklist.md) 核验：字幕无遮挡无孤字、真实弹幕完整无重影、贴纸/花字不挡眼、字体已实装生效（非宋体回退）。
-2. 向用户交付完整产物链接：成片 `.mp4`、`.ass` 字幕、`jianying_pack/`（含 1080p 净片、独立人声轨、独立音效轨、零重叠双轨 SRT 与导入说明）、`covers/quick_cover_16x9.png` 及 `bilibili_meta.md`。
-3. 如用户需要精制双比例封面，引导或直接联动 `vtuber-art` 技能读取 `covers/vtuber_art_brief.md` 出三个美术方向。
+按需读取专业参考手册（勿一次性全读浪费上下文）：
+- 音频决策树、UVR5 并行双分支、静音谷与实听 SOP → [音频工程与人声分离手册](references/audio-separation-playbook.md)
+- 170 样本实证红线、风格化字体梯队与字画一体原则 → [B站实证基准与反 AI 红线](references/bili-170-benchmark-and-anti-ai.md)
+- `director_script.json` 完整 Schema 与引擎适用边界 → [导演脚本 Schema 参考](references/director-script-schema.md)
+- 环境依赖清单、FFmpeg 8/9 避坑与工具排障 → [工程与环境避坑指南](references/engineering-pitfalls.md)
+- 极速出片校验与满意度收集规范 → [极速交付校验与满意度收集](references/qa-checklist.md)
+
+---
+
+## 通用交付物规范
+
+无论走哪条模式，程序化校验通过后立刻向用户展示以下可点击路径（跳过耗时人工前审，**默认不做封面**），并在**同回合调用 `ask_question` 收集满意度与改进意见**：
+1. **成品成片**（`.mp4` + `.ass` 字幕，杂谈为 `1920×1080@30fps`，PV/绿幕按实测或 `60fps`，竖屏为 `1080×1440` 或 `1080×1920`）；
+2. **剪映专业版 11.9.3+ 双轨精修包**（`jianying_pack/`：`纯净无字幕/无歌词净片.mp4` + 独立人声轨 + 独立 BGM/音效轨 + 零重叠双轨 SRT + `剪映导入说明.txt`）；
+3. **投稿元数据**（`bilibili_meta.md`，含标题、简介、章节时间戳与外部音乐 CC BY 版权署名）。

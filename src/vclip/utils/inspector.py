@@ -164,6 +164,18 @@ def extract_hq_qa_frames(
     mp4_p = Path(rendered_mp4).resolve()
     od = Path(out_dir).resolve()
     od.mkdir(parents=True, exist_ok=True)
+    # Remove stale QA frames from previous runs to prevent misreading outdated screenshots
+    for stale_png in od.glob("qa_*.png"):
+        try:
+            stale_png.unlink()
+        except OSError:
+            pass
+    stale_manifest = od / "qa_manifest.json"
+    if stale_manifest.exists():
+        try:
+            stale_manifest.unlink()
+        except OSError:
+            pass
     script = (
         director_script
         if isinstance(director_script, dict)

@@ -1,47 +1,56 @@
-# 直播带歌伴奏人声分离与母带混音避坑手册
+# 直播全形态音频工程与人声分离避坑手册
 
-虚拟主播杂谈录播最棘手的音频难题是：**主播边放带日文/中文人声演唱的快节奏歌曲边聊天，且聊到破防处经常出现高音呐喊、假音撒娇或大笑**。
-
-## 1. 为什么常规单模型分离会翻车？
-
-1. **单跑 `HDemucs`（器乐/人声四轨分离）**：
-   - 能干净剥离鼓、贝斯和伴奏乐器，但会把**背景歌里的歌手演唱声**连同主播说话声一起留在 `vocals` 轨里；后续再铺新 BGM 就会出现“两首歌人声打架”。
-2. **盲目串接 `DBS-BSRNN-DnR`（电影对白 `speech` / 音乐 `music` / 音效 `sfx` 三轨分离）**：
-   - `DBS-BSRNN-DnR` 能精准把背景歌手演唱踢进 `music` 轨（压低至 `-40 dB` 以下）；
-   - **致命坑点**：它会把主播情绪激动时的**高音呐喊、拖长音撒娇、尖叫和爆笑**误判进 `sfx` 轨！如果只取 `speech` 轨，高潮金句会直接哑掉（衰减 `-10 ~ -35 dB`）；反之如果全片无脑把 `speech + sfx` 相加，句间停顿里的伴奏残响又会漏回来。
+虚拟主播成片翻车最集中的环节在音频：**带歌杂谈吞哭腔高音**、**纯干声误跑分离伤齿音**、**歌切伴奏被破坏**、**切点硬切截断音头音尾**、以及 **MP4 seek 造成两秒音画漂移**。请先按决策树定路线，再执行混音与实听验收。
 
 ---
 
-## 2. `selective_v7` 台词保护三级分离原理（标准解法）
+## 1. 五路音频决策树（先判定原片音频性质）
 
-运行 `vclip vocals work/<录播>/director_script.json --mode selective_v7` 时，引擎自动执行以下四步：
-
-1. **Stage 1（`HDemucs` 44.1k→48k 线性相位重采样）**：剥离伴奏乐器，产出全片缓存 `vocals_raw.wav`。
-2. **Stage 2（切片区间 `DBS-BSRNN-DnR` 动态 `sfx` 保护混合）**：
-   - 仅截取 `director_script.json` 覆盖的 `[min_start - 4s, max_end + 4s]` 活跃区间推理，省时省显存；
-   - 以纯净 `dbs_speech` 为基底（句间停顿处 `w_sfx = 0`，彻底压净背景唱歌声）；
-   - 对脚本中标记 `emotion: "rage"` / 含 `？！` 的高能句及手动指定的 `vocal_sfx_windows` 涂抹余弦平滑保护窗；
-   - **逐句自动防吞字兜底**：逐一对比每句 `curated_cues` 在当前混合轨与 `speech + sfx` 全量轨的 RMS 能量——凡跌落超过 `-3.0 dB` 的台词，自动将该句窗口 `w_sfx` 抬升至 `0.85`，确保高音呐喊 100% 饱满保留。
-3. **Stage 3（`MossFormer2_SE_48K` 48kHz 语音增强）**：全频段清除残余伴奏与底噪。
-4. **Stage 4（`polish_vocals_clean` 无抽吸感透明润色 + 核验表落盘）**：
-   - 输出 `audio_hq/vocals_v7_clean.wav` 与 `audio_hq/vocal_qa_report.json`。
+| 原片音频形态 | 推荐工具与模式 | 严禁操作 | 目标响度与关键参数 |
+| :--- | :--- | :--- | :--- |
+| **带人声演唱 BGM 的杂谈/游戏录播** | `vclip vocals <script.json> --mode uvr5_roformer` | 禁止对 MP4 `-ss` 局部 seek 提音；禁止只取 `dbs_speech` 吞哭喊 | `-15.5 LUFS`、`TP <= -1.0 dBTP`、`crossfade_ms: 14` |
+| **纯器乐轻背景 / 轻微环境底噪杂谈** | `vclip vocals <script.json> --mode hdemucs` | 无需加载二级说话声分离 | `-15.5 LUFS`、温和 `enable_cue_gate` |
+| **纯干声录播 / 独立干声台本读文** | 跳过分离，直接 `polish_vocals_clean`（80Hz 高通+轻压+限幅；深夜近讲可加 ~6% 暖室混响） | **严禁跑 `uvr5_roformer` / `selective_v7` / `hdemucs`**（损伤清亮齿音与耳运气声） | `-15.5 LUFS`，近讲独白关闭激进噪声门 |
+| **翻唱歌切 / 特效 PV** | **保留原片完整立体声（人声+伴奏）**；`HDemucs` 仅作 FunASR 对齐、BPM 包络与剪映参考轨 | **严禁拿分离人声替换原唱伴奏** | `-14.5 LUFS`（Hi-Res 版需真 `24-bit/48kHz` ALAC/FLAC/WAV） |
+| **中段插入外部参考视频（B-roll）** | 探测原响度 → `_two_pass_loudnorm` 降压拉齐后按精确采样点拼接 | 严禁直接拼接平台高响度原音（常见 `-7 LUFS` 炸耳） | `-15.5 LUFS / -1.2 dBTP`，插播段静音主播 BGM |
 
 ---
 
-## 3. 分离模式选用速查
+## 2. `uvr5_roformer` 并行双分支原理（带歌杂谈标准解法）
 
-| 原录播背景音情况 | 推荐 `--mode` | 说明 |
-| :--- | :--- | :--- |
-| **带人声演唱的 BGM / 歌杂混合** | `selective_v7`（默认推荐） | 兼顾句间歌声剥离与高音破音防吞字，输出逐句 RMS 对比表 |
-| **纯器乐轻音乐 BGM / 无 BGM 清谈** | `hdemucs` | 速度最快、音色最自然温润，无需加载二级语音分离模型 |
-| **尚未写脚本、需先全片分离试听** | `full_3stage` | 全片合并 `speech + sfx` 跑三级分离，适合长录播前期摸底 |
+旧版串行路线（先 `HDemucs` 剥伴奏再把纯人声喂给 `DBS-BSRNN-DnR`）会导致两大隐患：① `DBS` 失去伴奏上下文后把歌手唱声误判为 `speech` 漏进干声；② `MP4` 关键帧 seek 提音可造成高达 **`2.14s`（102,720 samples）** 错位漂移。
+
+现行 `uvr5_roformer` 采用以下四步黄金管线：
+1. **全片顺序提取 `orig_48k.wav`**：一次性顺序解码导出 48kHz 无损原始混音缓存，后续只按精确采样索引切片，彻底消除 MP4 seek 漂移（严格区分 `orig_48k.wav` 与旧缓存 `vocals_raw.wav`）。
+2. **Stage 1（`UVR5 BS-RoFormer` 局部窗口推理）**：在 `director_script` 活跃区间（`±5s`）剥离伴奏乐器，完整保留高音呐喊、哭腔与大笑泛音。
+3. **Stage 2（并行 `DBS-BSRNN-DnR` + 80ms 帧级防吞回补）**：
+   - **并行喂入含完整伴奏的 `orig_48k`**，让 `DBS` 借助乐器上下文将背景歌手演唱彻底踢进 `music` 轨（句间停顿压低可达 `-26 dB`）；
+   - 对 **`curated_cues`** 与 **`vocal_sfx_windows`** 内的每 80ms 帧（40ms 步长）实时对比 Stage 1 与 Stage 2 能量，一旦跌落超过 `-5.0 dB`（情绪窗口 `-3.5 dB`），自动余弦平滑回补 Stage 1 `BS-RoFormer` 高保真音色。
+4. **Stage 3（`polish_vocals_transparent` 透明润色）**：关闭向下扩展器，仅做温和 EQ 与软限幅，输出 `vocals_uvr5_clean.wav` 与 `vocal_qa_report.json`（确认所有台词 `delta_db` 平稳，句间 `gap_diagnostics` 充分压净）。
 
 ---
 
-## 4. 混音电平与句间软门控建议
+## 3. 防截音头音尾、句间情感保护与多幕成品配乐
 
-- **句间软门控（`enable_cue_gate: true`）**：仅对 `>= 0.85s` 的较长停顿温和压低 `-14 dB`（句前留 `0.18s`、句后留 `0.28s` 余量），切勿设过猛阈值以免吞掉换气与冷笑。
-- **BGM 闪避电平**：
-  - 温暖日常吐槽：`bgm_speech_db: -19.5`、`bgm_pause_db: -15.0`；
-  - 快节奏密集爆梗：`bgm_speech_db: -21.0`、`bgm_pause_db: -16.5`。
-- **母带硬指标**：两遍线性 `loudnorm` 锁定综合响度 `-15.5 ± 0.5 LUFS`、True Peak `<= -1.0 dBTP`、削波采样数 `0`、`sync_delta_ms < 5 ms`。
+1. **切点静音谷与 `crossfade_ms: 14`**：
+   - 所有粗切点必须先运行 `media_tools.py snap-cuts` 寻找前后 `±0.45s` 内 `<-34 dB` 真实静音谷；
+   - 段间 `crossfade_ms` 设为 `12~16`（默认 `14`），避免 `30ms+` 重叠吃掉辅音音头或词尾韵母；
+   - 运行 `vclip mix` 后核查 `audio_hq_mix/mix_report.json` 的 `boundary_diagnostics`，确保 `onset_clip_risk` 与 `tail_clip_risk` 全为 `false`。
+2. **`vocal_sfx_windows` 双端保护**：
+   - 句间大哭、抽泣、爆笑、长吸气（无字幕但属戏剧核心）**必须**填入顶层 `vocal_sfx_windows: [{"src_start": ..., "src_end": ..., "weight": 1.0}]`。
+   - 分离回补与混音 `_apply_cue_soft_gate`（底噪 `-10.0 dB`）都会跳过并保护这些区间，杜绝句间消音。
+3. **多幕成品 BGM 切换（`bgm_tracks`）**：
+   - 优先从 `assets/bgm/library/` 挑选真实无版权成品曲（或联网取 CC BY 4.0 / 甘茶の音楽工房 / PeriTune 免费可商用曲），通过 `bgm_tracks` 按 `from_segment` / `to_segment` 分幕切换情绪并填好 `license` / `attribution`，渲染器会自动写入 `bilibili_meta.md`。
+   - 电平参考：日常杂谈 `speech: -19.5 / pause: -15.0 dB`；快节奏爆梗 `-21.0 / -16.5 dB`。
+
+---
+
+## 4. 按需实听排障工具（仅用户反馈异常后启用）
+
+平时出片以 `vocal_qa_report.json` 与 `mix_report.json` 数值通过为准，直接交付给用户人工检查；**仅当用户试听成片后反馈某处存在错字、吞字或句间消音时**，再跑以下定向排障命令精准定位：
+```powershell
+python "<本技能目录>/scripts/media_tools.py" audio-preview "work/<录播>/director_script.json" --spans "问题起始秒-结束秒"
+```
+导出轻量 MP3 后用 `read_file` 重点复听两类问题：
+1. **高风险台词句**：含**数字**（如“两张”vs“三张”）、**圈内黑话**（`SC`/`弹幕`/`大舞台`）或**哭腔/极快语速**片段，对照原声逐字纠偏；
+2. **句间高能情绪间隙**：`curated_cues` 之间的哭喊、吸气与 BGM 切换点，排查是否漏填 `vocal_sfx_windows` 导致衰减。

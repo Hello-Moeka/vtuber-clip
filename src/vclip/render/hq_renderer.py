@@ -1752,6 +1752,30 @@ def _write_bilibili_meta(
     )
     pinned_comment = str(script.get("pinned_comment") or default_pinned)
 
+    # Collect external BGM attribution / license notices so full re-render never drops CC BY credits
+    bgm_credit_lines: list[str] = []
+    seen_credits: set[str] = set()
+    for trk in script.get("bgm_tracks") or []:
+        if not isinstance(trk, dict):
+            continue
+        attr = str(trk.get("attribution") or "").strip()
+        lic = str(trk.get("license") or "").strip()
+        tname = str(trk.get("name") or Path(str(trk.get("path") or "")).stem).strip()
+        if attr:
+            line = f"- {attr}"
+        elif lic and tname:
+            line = f"- {tname} ({lic})"
+        else:
+            continue
+        if line not in seen_credits:
+            seen_credits.add(line)
+            bgm_credit_lines.append(line)
+    bgm_credit_block = (
+        "\n【配乐版权署名】\n" + "\n".join(bgm_credit_lines) + "\n"
+        if bgm_credit_lines
+        else ""
+    )
+
     md = f"""# B站旗舰投稿信息包 — {header_title}（v3 调研对齐旗舰版）
 
 ## 1. 标题方案
@@ -1772,7 +1796,7 @@ def _write_bilibili_meta(
 
 录播来源：{vtuber_name} 直播杂谈录播精剪
 制作说明：v3 真实 B 站手工风重制——AI 人声分离降噪、重制 Lo-Fi 杂谈 BGM（含 {n_drop} 处暴言断电急刹）、{n_sfx} 处精准综艺音效、{len(cards)} 处克制无框手工花字、果断怼脸推镜与黑白定格炭黑字幕联动{merit_tail}
-{outro_cta}
+{bgm_credit_block}{outro_cta}
 
 ## 4. 推荐分区与标签
 - **推荐分区**：虚拟UP主 / 虚拟日常（或 搞笑）
@@ -2095,9 +2119,21 @@ def recomposite_hq_only(
             head_props=head_props,
         )
 
+    sfx_count = len(script.get("sfx_cues") or []) + len((script.get("hook") or {}).get("sfx_cues") or [])
+    dropout_count = len(script.get("bgm_dropouts") or [])
+    meta_md = _write_bilibili_meta(
+        script,
+        timeline,
+        cards,
+        hq_dir / "bilibili_meta.md",
+        sfx_count=sfx_count,
+        dropout_count=dropout_count,
+    )
+
     final_info = probe_media(final_mp4)
     return {
         "final_mp4": str(final_mp4),
+        "meta_md": str(meta_md),
         "used_nvenc": active_nvenc,
         "reframe_mode": framing.reframe_mode,
         "watermark_enabled": framing.watermark_enabled,

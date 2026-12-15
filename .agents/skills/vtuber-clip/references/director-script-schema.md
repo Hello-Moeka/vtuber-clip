@@ -1,10 +1,12 @@
-# `director_script.json`（v3 / v7 旗舰版）与主播档案 Schema 参考
+# `director_script.json`（v3 / v7 旗舰版）Schema 与引擎边界参考
 
-`vclip` 旗舰渲染管线（`audit` / `vocals` / `mix` / `hq-render` / `hq-pipeline`）统一以 `director_script.json` 为单一事实来源（Single Source of Truth），所有子模块严格按 `30fps` 帧边界与 `48kHz` 采样点映射，保证成片与剪映工程包 `0.0 ms` 累积音画漂移。
+`vclip` 旗舰杂谈管线（`audit` / `vocals` / `mix` / `hq-render` / `hq-pipeline`）以 `director_script.json` 为单一事实来源（Single Source of Truth），所有子模块按 `30fps` 帧边界与 `48kHz` 采样点映射，保证成片与剪映工程包 `0.0 ms` 累积漂移。
+
+> **引擎适用边界说明**：当前 `vclip hq-render` 主干固定输出 **`1920×1080 @ 30fps` 单源视频**。若当前任务属于 **3:4 / 9:16 竖屏**、**外部 B-roll 插播**、**绿幕 Live2D 1080p60 合成** 或 **60fps 特效歌切 PV**，请复用 `vclip` 的 `audit`、`mixer`、`_two_pass_loudnorm`、`hq_overlays` 与 `HQTimeline` 组件，在 `work/<项目>/` 编写对应模式脚本执行，切勿硬改主干尺寸破坏 16:9 回归。
 
 ---
 
-## 1. 顶层结构速查模板
+## 1. 顶层结构速查模板（含多幕 BGM 与情绪保护窗）
 
 ```json
 {
@@ -28,19 +30,30 @@
   "fps": 30.0,
   "timing_mode": "concat_exact_edge_fade",
   "title": "【主播名】B站风格主标题（点出核心冲突与金句）",
-  "alt_titles": [
-    "备选标题 1",
-    "备选标题 2"
-  ],
+  "alt_titles": ["备选标题 1", "备选标题 2"],
   "cover_text": "封面主大字\n第二行",
   "cover_subtext": "简短副标梗",
   "summary": "投稿简介正文……",
   "tags": ["虚拟主播", "VUP", "B站切片", "搞笑杂谈"],
   "outro_cta": "喜欢这期切片的话别忘了点赞投币收藏三连支持一下主播呀～",
-  "pinned_comment": "> 📢 置顶互动引导文案",
+  "pinned_comment": "> 📢 欢迎在评论区聊聊最让你绷不住的名场面！",
   "chapters": [
-    { "seg_id": "seg_01", "label": "开场引子" },
-    { "seg_id": "seg_03", "label": "高潮反转" }
+    { "seg_id": "seg_01", "label": "第一幕：自信立 Flag" },
+    { "seg_id": "seg_03", "label": "第二幕：现世报崩溃" }
+  ],
+  "bgm_tracks": [
+    {
+      "name": "Fluffing a Duck",
+      "path": "assets/bgm/library/Fluffing_a_Duck.mp3",
+      "from_segment": "seg_01",
+      "to_segment": "seg_02",
+      "start_offset_s": 0.0,
+      "speech_db": -19.5,
+      "pause_db": -14.5,
+      "crossfade_ms": 180,
+      "license": "CC BY 4.0",
+      "attribution": "\"Fluffing a Duck\" Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0"
+    }
   ],
   "framing": {
     "reframe_mode": "native_full",
@@ -57,13 +70,13 @@
     {
       "id": "seg_01",
       "start": 168.45,
-      "end": 171.18,
-      "topic": "开场引子",
-      "crossfade_ms": 30,
+      "end": 182.18,
+      "topic": "自信立 Flag",
+      "crossfade_ms": 14,
       "preserve_comedic_pause": true,
       "curated_cues": [
         {
-          "src_start": 168.55,
+          "src_start": 168.60,
           "src_end": 171.08,
           "text": "把我刚才那段给我切片切出来！",
           "highlight_words": [],
@@ -125,7 +138,7 @@
     {
       "segment_id": "seg_01",
       "src_start": 168.45,
-      "src_end": 171.18,
+      "src_end": 182.18,
       "effect": "cut_zoom",
       "intensity": 0.14,
       "anchor": [0.54, 0.45]
@@ -136,38 +149,16 @@
 
 ---
 
-## 2. 关键组件参数详解
+## 2. 关键字段实证要点
 
-### 2.1 `framing`（四种直播间构图模式）
-- `"native_full"`：1.0x 原画 1080p 满屏保留直播间氛围（单人杂谈首选）；可叠 `"soft_bottom_vignette": true` 增强贴底字幕对比度。
-- `"smart_lift_sub"`：不裁画面，按 `bottom_ui_bar_pct` 自动抬高字幕 `MarginV`（仅当抬高位置确实无粉丝牌/挂件遮挡时使用）。
-- `"mild_crop"`：干净无模糊居中放大 `mild_crop_scale`（`1.15~1.22`）切掉杂乱侧边栏。
-- `"studio_reframe"`：仅用于底部 `>25%` 巨型白框等极端脏屏，按 `studio_crop_box: [x, y, w, h]` 抠出人物区羽化融合至柔和暗紫背景，配 `use_bottom_scrim: true`。
-
-### 2.2 `curated_cues`（人工精校主字幕）
-- 所有时间戳均为**原视频秒数**（`src_start` / `src_end`），必须落在所属 `segment` 的 `[start, end]` 内。
-- 单行净汉字数严格 `<= 15`（不含标点）；去掉句末普通逗号与句号，仅保留 `！`、`？`、`？！`、`……` 等情绪标点。
-- `emotion`: 默认省略，红温破音句设 `"rage"`（自动切 `MainRage` 大号深红棕描边）；进入 `bw_freeze` 区间会自动切 `MainBW` 炭黑描边。
-
-### 2.3 `danmaku_spotlights`（真实弹幕截图放大）
-- `crop_box`: 原图上的 `[x, y, width, height]` 像素坐标（建议用 `vclip inspect-frames` 生成的 `*_ruler.png` 读取）。
-- `crop_image`: 预先抽好的干净无光斑原画 PNG 路径（也可省略改填 `crop_src_time` 由渲染器即时抽帧）。
-- `accent`: `"clean"`（推荐，纯白细边+柔和投影）、`"gold"` 或 `"pink"`。
-- 搭配顶层 `"spotlight_backdrop": "left_blur"` 可在弹出期间自动虚化压暗左侧原弹幕区，消除双影。
-
-### 2.4 `head_props`（轻量手绘头顶贴纸）
-- `prop_type`: `"question"`（手绘问号 `?`）或 `"anger"`（手绘破防青筋 `💢`）。
-- `pos_x`, `pos_y`: 在 `1920×1080` 成片画布上的左上角像素坐标（通常位于 `face_anchor` 右上方，避开五官）。
-
-### 2.5 `camera_cues`（平滑缓动与切点运镜）
-- `effect`:
-  - `"cut_zoom"`：在硬切点直接切入稳态近景（`intensity: 0.12 ~ 0.20`），零线性蠕动，最像真人跳切。
-  - `"zoom_in"`：三次 `smoothstep` 缓推（`attack_s: 0.35~0.60`，设 `"release_s": 0` 保持到切点不缩回）。
-  - `"punch_zoom"`：爆点快速推近（`intensity: 0.25 ~ 0.65`，`attack_s: 0.08~0.14`）。
-  - `"roi_zoom"`：局部特写（最高支持 `3.2x`）。
-  - `"bw_freeze"`：高反差黑白暗角强调（全片 `<= 2` 次），自动同步炭黑字幕描边。
-  - `"shake"`：短促震动（`0.35~0.65s`，全片 `<= 2` 次）。
-
-### 2.6 `sfx_cues`（内置 13 枚合成/采样音效键名）
-- 推荐高频自然键名：`pop`（弹幕/贴纸轻弹）、`bonk`（搞笑闷敲）、`boom`（结尾暴言落点）、`whoosh`（冷开场转场）、`wooden_fish`（功德木鱼）、`ding`（灵光一闪）、`shutter`（黑白快门）、`smpte_beep`（消音短哔）。
-- 慎用易显电子合成感的键名：`crow`、`alarm`、`record_scratch`（除非极低音量或用户替换了真实采样 WAV）。
+1. **`segments[].crossfade_ms`**：推荐设为 **`14`**（`12~16ms` 区间），配合 `media_tools.py snap-cuts` 静音谷起点，消除辅音音头与尾音被吃问题。
+2. **`vocal_sfx_windows`**：凡句间无字幕但有崩溃大哭、倒吸凉气、爆笑或撒娇尖叫的高能区间，**必须显式列出**；`uvr5_roformer` 与 `mixer._apply_cue_soft_gate` 都会跳过并保护这些窗口。
+3. **`bgm_tracks`**：支持多幕分段切换外部成品配乐（`.mp3/.wav/.flac` 自动转 48kHz stereo）；填写 `license` 与 `attribution` 后，`hq-render`（含 `--recomposite-only`）会自动在 `bilibili_meta.md` 生成配乐版权署名块。
+4. **`curated_cues`**：
+   - 时间戳为原视频秒数，单行净汉字 `<= 15`，去掉句末普通逗号/句号；
+   - `emotion`: 默认省略，破音暴言设 `"rage"`（`MainRage`）；
+   - `style`: 当 `bw_freeze` 刚好落在某句中间时，将该句拆分为两段，后半段显式指定 `"style": "MainBW"` 实现字幕同步切炭黑描边。
+5. **`framing` 四模式**：`native_full`（全景首选 + `soft_bottom_vignette`）、`smart_lift_sub`（按标尺避让底栏）、`mild_crop`（`1.15~1.22x` 去边栏）、`studio_reframe`（极端脏屏扣人物 + `use_bottom_scrim`）。
+6. **`danmaku_spotlights`**：先跑 `inspect-frames --at ... --roi ...` 确认无光斑遮挡，填 `crop_image` + `crop_box: [x, y, w, h]` + `accent: "clean"`，配顶层 `"spotlight_backdrop": "left_blur"` 虚化底层弹幕防双影。
+7. **`camera_cues`**：`cut_zoom`（`0.12~0.20` 跳切近景）、`zoom_in`（三次 `smoothstep` 设 `release_s: 0` 不回调）、`punch_zoom`（`0.25~0.65`）、`roi_zoom`（最高 `3.2x`）、`bw_freeze`（`<= 2` 次）、`shake`（`<= 2` 次）。
+8. **`sfx_cues`**：推荐 `pop / bonk / boom / whoosh / wooden_fish / ding / shutter / smpte_beep`（音量 `0.24~0.34`）；慎用 `crow / alarm / record_scratch`。
