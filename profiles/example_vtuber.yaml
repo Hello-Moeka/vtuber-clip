@@ -1,0 +1,69 @@
+# 复制此文件为 profiles/<主播英文或拼音名>.yaml 后，通过 --profile <主播名> 启用
+# 适用场景：常规干净 1080p 直播间（v7 原画全景 + 真实弹幕聚光灯 + 圆润手工字幕模板）
+name: "示例虚拟主播"
+fan_name: "粉丝群称呼"
+multi_speaker: false # 联动多人杂谈可设为 true 启用说话人区分
+
+# FunASR SeACo-Paraformer 热词（提高专有名词与圈内黑话识别准确率）
+hotwords:
+  - "示例主播"
+  - "粉丝群"
+  - "舰长"
+  - "提督"
+  - "总督"
+  - "打瓦"
+  - "杂谈"
+
+# 常见同音误识别自动替换（识别后自动纠正）
+corrections:
+  "电长": "舰长"
+
+# 禁切/敏感词清单（vclip audit 会自动标红提醒，防止隐私或雷区片段流出）
+forbidden_keywords:
+  - "真名"
+  - "家庭住址"
+  - "身份证"
+  - "手机号"
+  - "黑历史"
+
+source_prefix: "示例主播 · 直播录播"
+bgm_path: "assets/bgm/chat_cute_lofi.wav"
+
+# 专属字幕配色覆盖（ASS BGR 颜色格式 &H00BBGGRR）
+style:
+  font_file: "仓耳渔阳体-W05.ttf"
+  main_primary_color: "&H00F9FDFF"     # 暖奶油纯白 #FFFDF9
+  main_outline_color: "&H0038254A"     # 柔和可可梅紫描边 #4A2538
+  highlight_color: "&H00F9FDFF"        # 默认取消句内局部染黄
+  emphasis_primary_color: "&H00F9FDFF"
+  outline_width: 5.0
+  watermark_enabled: false
+
+# 直播间构图与真实弹幕聚光灯配置（先跑 `vclip inspect-frames` 测量后再微调）
+framing:
+  reframe_mode: "native_full"          # native_full | smart_lift_sub | mild_crop | studio_reframe
+  face_anchor: [0.54, 0.45]            # 主播面部归一化坐标 [cx, cy]
+  bottom_ui_bar_pct: 0.0
+  mild_crop_scale: 1.18
+  studio_crop_box: []
+  use_bottom_scrim: false
+  soft_bottom_vignette: true           # 柔和底部暗角增强贴底字幕可读性
+  spotlight_backdrop: "left_blur"      # 弹出真实弹幕截图时局部虚化左侧弹幕列防双影
+  card_position: "right"
+  hook_position: "right"
+
+# 1080p 旗舰字幕排版覆盖
+subtitle:
+  font_file: "仓耳渔阳体-W05.ttf"       # 未安装时自动回退霞鹜漫黑 / 鸿蒙黑体 / 普惠体 / 雅黑粗体
+  font_size: 68
+  margin_v: 40
+  outline_width: 5.0
+
+# 联动 vtuber-art Skill 制作精品切片封面时的参考资料
+vtuber_art:
+  character_image: "" # 可填本地立绘绝对或相对路径，如 assets/example_vtuber.png
+  brand_colors:
+    - "主色：奶油暖白 #FFF6FA + 樱花粉 #FF85B3"
+    - "描边色：浆果梅紫 #541C48"
+    - "强调色：高能明黄 #FFE500"
+  series_elements: "1080p 原生满屏保留直播间氛围，安全区留白叠加精简手绘元素，大字标题避开五官与右下时长标"

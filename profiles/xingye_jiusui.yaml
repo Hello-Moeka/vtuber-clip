@@ -1,0 +1,99 @@
+# 星野九穗（Hoshino Kusuho / 穗穗）专属主播档案
+name: "星野九穗"
+fan_name: "猫猫"
+multi_speaker: false
+
+# FunASR SeACo-Paraformer 热词（提高主播圈内称呼与谐音梗专有名词识别率）
+hotwords:
+  - "星野九穗"
+  - "穗穗"
+  - "猫猫"
+  - "舰长"
+  - "提督"
+  - "总督"
+  - "香飘飘"
+  - "京灵"
+  - "鄂死鬼"
+  - "疆尸"
+  - "江尸"
+  - "琼鬼"
+  - "吉灵鬼"
+  - "鲁殡逊"
+  - "殡葬"
+  - "鲁味儿"
+  - "内鬼"
+  - "陇体"
+  - "渝香肉丝"
+  - "豫制鬼"
+  - "豫林军"
+  - "豫卒"
+  - "西尸"
+  - "好闽哦"
+  - "小白马"
+  - "功德"
+
+# 常见 ASR 同音误识别自动纠正表
+corrections:
+  "精明": "京灵"
+  "见叫": "叫"
+  "精灵": "京灵"
+  "饿死鬼": "鄂死鬼"
+  "这家人": "浙江人"
+  "穷鬼": "琼鬼"
+  "机灵鬼": "吉灵鬼"
+  "鲁滨逊": "鲁殡逊"
+  "冰藏的冰": "殡葬的殡"
+  "湿臭了": "尸臭了"
+  "卤味儿": "鲁味儿"
+  "龙体": "陇体"
+  "种族体歧视": "种族歧视"
+  "鱼香肉丝": "渝香肉丝"
+  "预制鬼": "豫制鬼"
+  "御林军": "豫林军"
+  "狱卒": "豫卒"
+  "玉卒": "豫卒"
+  "西施": "西尸"
+  "好密哦": "好闽哦"
+
+# 禁切/隐私保护词清单
+forbidden_keywords:
+  - "真名"
+  - "住址"
+  - "家庭住址"
+  - "身份证"
+  - "手机号"
+  - "黑历史"
+
+# 成片角标录播出处前缀
+source_prefix: "星野九穗 · 直播录播"
+
+# 主播专属轻松杂谈 BGM
+bgm_path: "assets/bgm/chat_cute_lofi.wav"
+
+# 星野九穗专属紫粉奶油视觉配色（ASS BGR 格式 &H00BBGGRR）
+style:
+  main_primary_color: "&H00FAF6FF"     # 奶油白 #FFF6FA
+  main_outline_color: "&H005E173B"     # 深紫罗兰描边 #3B175E
+  emphasis_primary_color: "&H0000E5FF" # 暴击明黄 #FFE500
+  accent_pink: "#FF85B3"               # 樱花腮红粉
+  scarf_purple: "#8B4DFF"              # 标志紫色针织围巾
+  cream_white: "#FFF6FA"               # 奶油柔白
+  deep_violet: "#2A1245"               # 玻璃拟态卡片底色
+
+# 原直播间构图与 UI 避让配置（星野九穗原片底部 1/3 为白底聊天框，启用 studio_reframe）
+framing:
+  reframe_mode: "studio_reframe"
+  face_anchor: [0.50, 0.44]
+  bottom_ui_bar_pct: 0.0
+  mild_crop_scale: 1.18
+  studio_crop_box: [264, 0, 710, 454]
+  use_bottom_scrim: true
+
+# 联动封面与视效设计参考
+vtuber_art:
+  character_image: ""
+  brand_colors:
+    - "标志色：紫色围巾 #8B4DFF / 深紫罗兰 #3B175E"
+    - "主色：奶油暖白 #FFF6FA + 樱花腮红粉 #FF85B3"
+    - "强调色：高能明黄 #FFE500"
+  series_elements: "星野九穗专属紫粉奶油风B站杂谈高能切片：人物猫耳与紫围巾居中特写，安全区叠加省份暴击卡与功德-1动效，底部深紫渐变托底承接高对比精校字幕"

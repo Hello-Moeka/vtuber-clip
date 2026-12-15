@@ -1,0 +1,58 @@
+# 脏 UI 直播间重构图主播档案示例（脱敏模板）
+# 适用场景：原直播间底部 >25% 为巨型白底聊天框、左右两侧布满礼物榜与跑马灯，无法直接贴底排字幕时使用
+name: "示例主播（重构图模板）"
+fan_name: "观众"
+multi_speaker: false
+
+hotwords:
+  - "示例主播"
+  - "舰长"
+  - "提督"
+  - "总督"
+
+corrections:
+  "同音误词示例": "正确专有名词"
+
+forbidden_keywords:
+  - "真名"
+  - "住址"
+  - "家庭住址"
+  - "身份证"
+  - "手机号"
+  - "黑历史"
+
+source_prefix: "示例主播 · 直播录播"
+bgm_path: "assets/bgm/chat_cute_lofi.wav"
+
+style:
+  main_primary_color: "&H00FAF6FF"     # 奶油白 #FFF6FA
+  main_outline_color: "&H005E173B"     # 深紫罗兰描边 #3B175E
+  emphasis_primary_color: "&H0000E5FF"
+  watermark_enabled: false
+
+framing:
+  reframe_mode: "studio_reframe"
+  face_anchor: [0.50, 0.44]
+  bottom_ui_bar_pct: 0.0
+  mild_crop_scale: 1.18
+  # 请先运行 `vclip inspect-frames input/录播.mp4` 查看 *_ruler.png 量取干净人物区 [x, y, w, h]
+  studio_crop_box: [264, 0, 710, 454]
+  use_bottom_scrim: true
+  soft_bottom_vignette: false
+  spotlight_backdrop: "none"
+  card_position: "left"
+  hook_position: "left"
+
+subtitle:
+  font_file: "仓耳渔阳体-W05.ttf"
+  font_size: 70
+  margin_v: 54
+  outline_width: 5.6
+
+vtuber_art:
+  character_image: ""
+  brand_colors:
+    - "主色：奶油暖白 #FFF6FA + 樱花粉 #FF85B3"
+    - "描边色：深紫罗兰 #3B175E"
+    - "强调色：高能明黄 #FFE500"
+  series_elements: "人物居中特写避开原直播间杂乱框体，安全区点缀无框手工综艺花字，底部柔和托底承接高对比圆润字幕"

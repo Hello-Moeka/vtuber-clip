@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>vclip 切片审核台</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --panel: #171a23;
+      --card: #1f2430;
+      --border: #2e3444;
+      --text: #e6e9ef;
+      --muted: #9aa3b2;
+      --accent: #fb7299;
+      --blue: #00aeec;
+      --pass: #22c55e;
+      --warn: #f59e0b;
+      --err: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: "Microsoft YaHei", system-ui, sans-serif;
+      background: var(--bg); color: var(--text);
+      display: flex; flex-direction: column; height: 100vh; overflow: hidden;
+    }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 18px; background: var(--panel); border-bottom: 1px solid var(--border);
+    }
+    header h1 { margin: 0; font-size: 16px; display: flex; gap: 10px; align-items: center; }
+    .toolbar { display: flex; gap: 8px; align-items: center; }
+    button, select {
+      background: #272d3d; color: var(--text); border: 1px solid var(--border);
+      padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 13px;
+    }
+    button:hover { border-color: var(--blue); }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+    button.blue { background: var(--blue); border-color: var(--blue); color: #fff; font-weight: 600; }
+    .main { display: grid; grid-template-columns: 1.1fr 1fr; gap: 12px; padding: 12px; flex: 1; overflow: hidden; }
+    .left, .right { display: flex; flex-direction: column; gap: 10px; overflow: hidden; }
+    .video-box { background: #000; border-radius: 8px; overflow: hidden; border: 1px solid var(--border); }
+    video { width: 100%; max-height: 48vh; display: block; }
+    .player-bar {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 8px 12px; background: var(--panel); border-radius: 8px; border: 1px solid var(--border);
+      font-size: 13px;
+    }
+    .peaks {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
+      padding: 10px; overflow-y: auto; flex: 1;
+    }
+    .peaks h3 { margin: 0 0 8px; font-size: 13px; color: var(--muted); }
+    .peak-chip {
+      display: inline-block; margin: 3px; padding: 4px 8px; border-radius: 5px;
+      background: var(--card); border: 1px solid var(--border); font-size: 12px; cursor: pointer;
+    }
+    .peak-chip:hover { border-color: var(--accent); }
+    .clips-scroll { overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-right: 4px; }
+    .clip-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 12px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .clip-card.disabled { opacity: 0.55; }
+    .clip-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .badge { padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 700; }
+    .badge.PASS { background: rgba(34,197,94,0.15); color: var(--pass); }
+    .badge.WARN { background: rgba(245,158,11,0.15); color: var(--warn); }
+    .badge.ERROR { background: rgba(239,68,68,0.15); color: var(--err); }
+    input[type="text"], input[type="number"] {
+      background: var(--panel); color: var(--text); border: 1px solid var(--border);
+      border-radius: 5px; padding: 5px 8px; font-size: 13px;
+    }
+    .title-input { width: 100%; font-weight: 600; }
+    .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; }
+    .issues { font-size: 12px; color: #fbbf24; margin: 0; padding-left: 16px; }
+    .issues li.ERROR { color: #f87171; }
+    .transcript-box {
+      background: var(--panel); border-radius: 6px; padding: 8px; font-size: 12px;
+      color: var(--muted); max-height: 92px; overflow-y: auto; line-height: 1.5;
+    }
+    .status-toast { font-size: 12px; color: var(--blue); }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>
+      <span>vclip 切片审核台</span>
+      <span id="metaBadge" style="font-size:12px;color:var(--muted);font-weight:normal;">加载中...</span>
+    </h1>
+    <div class="toolbar">
+      <span id="statusMsg" class="status-toast"></span>
+      <select id="renderMode">
+        <option value="both">双输出（成片 + 剪映包）</option>
+        <option value="final">仅直出 B站成片</option>
+        <option value="jianying">仅剪映 11.9.3 素材包</option>
+      </select>
+      <button class="blue" onclick="savePlan()">保存并重新审核</button>
+      <button class="primary" onclick="triggerRender()">一键渲染选中切片</button>
+    </div>
+  </header>
+
+  <div class="main">
+    <div class="left">
+      <div class="video-box">
+        <video id="player" controls preload="metadata" src="/api/video"></video>
+      </div>
+      <div class="player-bar">
+        <span>当前播放位置：<strong id="curTime">00:00.0 (0.0s)</strong></span>
+        <span id="overallStatus"></span>
+      </div>
+      <div class="peaks">
+        <h3>高能热点时刻（点击跳转到原录播对应秒数）</h3>
+        <div id="peaksList"></div>
+      </div>
+    </div>
+
+    <div class="right">
+      <div id="clipsList" class="clips-scroll"></div>
+    </div>
+  </div>
+
+<script>
+let state = null;
+const player = document.getElementById('player');
+
+function fmt(sec) {
+  const s = Math.max(0, Number(sec || 0));
+  const m = Math.floor(s / 60);
+  const r = (s % 60).toFixed(1).padStart(4, '0');
+  return `${String(m).padStart(2, '0')}:${r}`;
+}
+
+player.addEventListener('timeupdate', () => {
+  document.getElementById('curTime').textContent = `${fmt(player.currentTime)} (${player.currentTime.toFixed(1)}s)`;
+});
+
+function seekTo(sec) {
+  player.currentTime = Math.max(0, Number(sec || 0));
+  player.play().catch(() => {});
+}
+
+async function loadState() {
+  const res = await fetch('/api/state');
+  state = await res.json();
+  renderAll();
+}
+
+function renderAll() {
+  const { plan, audit_report, heatmap, media_info, profile } = state;
+  document.getElementById('metaBadge').textContent =
+    `档案: ${profile.name} | 时长: ${fmt(media_info.duration)} | 已启用 ${audit_report.enabled_clips}/${audit_report.total_clips}`;
+  document.getElementById('overallStatus').innerHTML =
+    `总审核状态：<span class="badge ${audit_report.overall_status}">${audit_report.overall_status}</span>`;
+
+  const peaksDiv = document.getElementById('peaksList');
+  peaksDiv.innerHTML = '';
+  (heatmap.highlights || []).slice(0, 20).forEach((h) => {
+    const el = document.createElement('span');
+    el.className = 'peak-chip';
+    el.textContent = `${fmt(h.start)} (${h.score.toFixed(1)}) ${(h.triggers || [])[0] || ''}`;
+    el.title = h.quote || '';
+    el.onclick = () => seekTo(h.start);
+    peaksDiv.appendChild(el);
+  });
+
+  const auditMap = {};
+  (audit_report.results || []).forEach(r => { auditMap[r.clip_index] = r; });
+
+  const list = document.getElementById('clipsList');
+  list.innerHTML = '';
+  plan.clips.forEach((clip, idx) => {
+    const ar = auditMap[clip.index] || { status: 'PASS', issues: [], preview_lines: [] };
+    const card = document.createElement('div');
+    card.className = `clip-card ${clip.enabled ? '' : 'disabled'}`;
+
+    const sugBtn = (ar.suggested_start !== null || ar.suggested_end !== null)
+      ? `<button onclick="applySuggested(${idx}, ${ar.suggested_start}, ${ar.suggested_end})">应用建议边界</button>`
+      : '';
+
+    const issuesHtml = (ar.issues || []).length
+      ? `<ul class="issues">${ar.issues.map(i => `<li class="${i.severity}">[${i.severity}] ${i.message}</li>`).join('')}</ul>`
+      : '';
+
+    card.innerHTML = `
+      <div class="clip-head">
+        <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+          <input type="checkbox" ${clip.enabled ? 'checked' : ''} onchange="state.plan.clips[${idx}].enabled=this.checked; renderAll();" />
+          <strong>#${clip.index}</strong>
+        </label>
+        <span class="badge ${ar.status}">${ar.status} · ${(clip.end - clip.start).toFixed(1)}s</span>
+      </div>
+      <input class="title-input" type="text" value="${escapeAttr(clip.title)}" onchange="state.plan.clips[${idx}].title=this.value" />
+      <div class="row">
+        <span>封面大字:</span>
+        <input type="text" style="flex:1" value="${escapeAttr(clip.cover_text || '')}" onchange="state.plan.clips[${idx}].cover_text=this.value" />
+      </div>
+      <div class="row">
+        <span>开始(s):</span>
+        <input type="number" step="0.5" style="width:86px" value="${clip.start}" onchange="updateTime(${idx}, 'start', this.value)" />
+        <button onclick="nudge(${idx}, 'start', -1)">-1s</button>
+        <button onclick="nudge(${idx}, 'start', 1)">+1s</button>
+        <button onclick="setFromPlayer(${idx}, 'start')">设为当前</button>
+        <button onclick="seekTo(state.plan.clips[${idx}].start)">试看开头</button>
+      </div>
+      <div class="row">
+        <span>结束(s):</span>
+        <input type="number" step="0.5" style="width:86px" value="${clip.end}" onchange="updateTime(${idx}, 'end', this.value)" />
+        <button onclick="nudge(${idx}, 'end', -1)">-1s</button>
+        <button onclick="nudge(${idx}, 'end', 1)">+1s</button>
+        <button onclick="setFromPlayer(${idx}, 'end')">设为当前</button>
+        <button onclick="seekTo(Math.max(0, state.plan.clips[${idx}].end - 4))">试看结尾</button>
+        ${sugBtn}
+      </div>
+      ${issuesHtml}
+      <div class="transcript-box" id="tx_${idx}">加载台词预览...</div>
+    `;
+    list.appendChild(card);
+    loadTranscriptPreview(idx, clip.start, clip.end);
+  });
+}
+
+function escapeAttr(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+}
+
+async function loadTranscriptPreview(idx, s, e) {
+  const res = await fetch(`/api/transcript?start=${s}&end=${e}`);
+  const data = await res.json();
+  const box = document.getElementById(`tx_${idx}`);
+  if (!box) return;
+  box.textContent = (data.utterances || []).map(u => `[${fmt(u.start)}] ${u.text}`).join('  ') || '（该区间无识别台词）';
+}
+
+function updateTime(idx, field, val) {
+  state.plan.clips[idx][field] = Number(val);
+  loadTranscriptPreview(idx, state.plan.clips[idx].start, state.plan.clips[idx].end);
+}
+
+function nudge(idx, field, delta) {
+  state.plan.clips[idx][field] = Math.max(0, Number((state.plan.clips[idx][field] + delta).toFixed(2)));
+  renderAll();
+}
+
+function setFromPlayer(idx, field) {
+  state.plan.clips[idx][field] = Number(player.currentTime.toFixed(2));
+  renderAll();
+}
+
+function applySuggested(idx, s, e) {
+  if (s !== null) state.plan.clips[idx].start = s;
+  if (e !== null) state.plan.clips[idx].end = e;
+  savePlan();
+}
+
+async function savePlan() {
+  document.getElementById('statusMsg').textContent = '正在保存并体检...';
+  const res = await fetch('/api/plan', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(state.plan)
+  });
+  const data = await res.json();
+  state.plan = data.plan;
+  state.audit_report = data.audit_report;
+  renderAll();
+  document.getElementById('statusMsg').textContent = '已保存并完成体检！';
+}
+
+async function triggerRender() {
+  await savePlan();
+  const mode = document.getElementById('renderMode').value;
+  const res = await fetch('/api/render', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ mode })
+  });
+  if (!res.ok) {
+    const err = await res.json();
+    alert(err.detail || '启动渲染失败');
+    return;
+  }
+  pollRender();
+}
+
+async function pollRender() {
+  const res = await fetch('/api/render/status');
+  const st = await res.json();
+  const msg = document.getElementById('statusMsg');
+  if (st.running) {
+    msg.textContent = `渲染中 (${st.done}/${st.total}): ${st.current_title}`;
+    setTimeout(pollRender, 1500);
+  } else if (st.error) {
+    msg.textContent = `渲染出错: ${st.error}`;
+  } else {
+    msg.textContent = `全部 ${st.done} 条切片渲染完成！输出位于 output/ 目录。`;
+  }
+}
+
+loadState();
+</script>
+</body>
+</html>

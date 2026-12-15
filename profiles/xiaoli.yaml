@@ -1,0 +1,81 @@
+# 小狸 专属主播档案
+name: "小狸"
+fan_name: "小猫咪"
+multi_speaker: false
+
+hotwords:
+  - "小狸"
+  - "金狸"
+  - "小猫咪"
+  - "病娇"
+  - "栖夜"
+  - "三国杀"
+  - "报备"
+  - "无视"
+  - "切片"
+  - "打水漂"
+  - "扣他五十"
+  - "杀疯了"
+  - "杀晕了"
+
+corrections:
+  "小妮": "小狸"
+  "小尼": "小狸"
+  "小丽": "小狸"
+  "早泥": "小狸"
+  "冰娇": "病娇"
+  "冰胶": "病娇"
+  "变焦": "病娇"
+  "定焦": "病娇"
+  "并焦": "病娇"
+  "鬓娇": "病娇"
+  "病角": "病娇"
+  "七夜": "栖夜"
+  "七一": "栖夜"
+  "企业": "栖夜"
+
+forbidden_keywords:
+  - "真名"
+  - "住址"
+  - "家庭住址"
+  - "身份证"
+  - "手机号"
+  - "黑历史"
+
+source_prefix: "小狸 · 直播录播"
+bgm_path: "assets/bgm/chat_cute_lofi.wav"
+
+style:
+  font_file: "仓耳渔阳体-W05.ttf"
+  main_primary_color: "&H00F9FDFF"     # 暖奶油纯白 #FFFDF9
+  main_outline_color: "&H0038254A"     # 柔和深可可梅紫 #4A2538
+  highlight_color: "&H00F9FDFF"        # 取消句内局部染黄
+  emphasis_primary_color: "&H00F9FDFF"
+  outline_width: 5.0
+  watermark_enabled: false
+
+framing:
+  reframe_mode: "native_full"
+  face_anchor: [0.54, 0.45]
+  bottom_ui_bar_pct: 0.0
+  mild_crop_scale: 1.18
+  studio_crop_box: []
+  use_bottom_scrim: false
+  soft_bottom_vignette: true
+  spotlight_backdrop: "left_blur"
+  card_position: "right"
+  hook_position: "right"
+
+subtitle:
+  font_file: "仓耳渔阳体-W05.ttf"
+  font_size: 68
+  margin_v: 40
+  outline_width: 5.0
+
+vtuber_art:
+  character_image: ""
+  brand_colors:
+    - "主色：奶油暖白 #FFF6FA + 樱花草莓粉 #FF9EBD"
+    - "描边色：浆果梅紫 #541C48"
+    - "强调色：高能明黄 #FFE500 + 薄荷青点缀 #A8E6CF"
+  series_elements: "小狸专属奶油粉绿森林风B站杂谈切片：1080p 原生满屏保留直播间氛围与底部小猫，右侧森林留白区叠加无框综艺花字，微抬高对比精校字幕避开底部小猫"

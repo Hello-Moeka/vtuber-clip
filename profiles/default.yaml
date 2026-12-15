@@ -1,0 +1,19 @@
+name: "默认主播"
+fan_name: "DD"
+multi_speaker: false
+hotwords: []
+corrections: {}
+forbidden_keywords:
+  - "真名"
+  - "住址"
+  - "身份证"
+  - "手机号"
+source_prefix: "直播录播"
+bgm_path: ""
+style: {}
+vtuber_art:
+  character_image: ""
+  brand_colors:
+    - "主色：亮白 + 深紫/深蓝描边"
+    - "强调色：亮黄 #FFE500"
+  series_elements: "B站横屏杂谈高能切片风，高饱和对比与醒目大字"

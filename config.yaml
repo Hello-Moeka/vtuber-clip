@@ -1,0 +1,113 @@
+paths:
+  input_dir: "input"
+  work_dir: "work"
+  output_dir: "output"
+  profiles_dir: "profiles"
+  assets_dir: "assets"
+  ffmpeg_bin: ""
+  ffprobe_bin: ""
+
+asr:
+  engine: "funasr"
+  paraformer_model: "paraformer-zh"
+  vad_model: "fsmn-vad"
+  punc_model: "ct-punc"
+  spk_model: "cam++"
+  sensevoice_model: "iic/SenseVoiceSmall"
+  enable_sensevoice_events: true
+  device: "cuda:0"
+  batch_size_s: 300
+
+danmaku:
+  window_sec: 15.0
+  hot_keywords:
+    - "哈哈"
+    - "草"
+    - "？"
+    - "?"
+    - "666"
+    - "典"
+    - "绷不住"
+    - "地狱"
+    - "逆天"
+    - "爆"
+    - "笑死"
+    - "好活"
+    - "离谱"
+    - "wc"
+    - "卧槽"
+    - "什么鬼"
+    - "难绷"
+    - "抽象"
+    - "哈哈哈哈"
+    - "急了"
+    - "孝"
+  render_on_final: false
+  max_danmaku_per_sec: 3
+
+jumpcut:
+  enabled: true
+  min_pause_to_cut: 0.48
+  pad_before: 0.14
+  pad_after: 0.18
+  min_segment_sec: 0.35
+
+clip_defaults:
+  target_min_sec: 60
+  target_max_sec: 180
+  hard_min_sec: 30
+  hard_max_sec: 360
+  hook_min_sec: 2.5
+  hook_max_sec: 6.0
+
+style:
+  font_name: "Microsoft YaHei"
+  font_file: "C:/Windows/Fonts/msyhbd.ttc"
+  main_font_size: 70
+  main_primary_color: "&H00FFFFFF"
+  main_outline_color: "&H00281818"
+  main_outline: 5.8
+  emphasis_font_size: 78
+  emphasis_primary_color: "&H0000E5FF"
+  commentary_font_size: 46
+  commentary_primary_color: "&H00B8F5FF"
+  hook_badge_text: "高能预告"
+  watermark_enabled: false
+  watermark_position: "top_right"
+  max_chars_per_line: 15
+  zoom_scale: 1.55
+
+framing:
+  reframe_mode: "native_full"
+  face_anchor: [0.5, 0.42]
+  bottom_ui_bar_pct: 0.0
+  mild_crop_scale: 1.18
+  studio_crop_box: []
+  use_bottom_scrim: false
+
+cover:
+  probe_count: 10
+  top_frames: 4
+  quick_cover_enabled: true
+  vtuber_art_brief_enabled: true
+
+render:
+  mode: "both"
+  video_codec: "h264_nvenc"
+  nvenc_cq: 20
+  x264_crf: 19
+  audio_bitrate: "192k"
+  loudnorm: true
+  bgm_path: ""
+  bgm_volume: 0.12
+
+llm:
+  base_url: "https://api.deepseek.com/v1"
+  api_key_env: "VCLIP_LLM_API_KEY"
+  model: "deepseek-chat"
+  temperature: 0.6
+  max_clips: 6
+
+ui:
+  host: "127.0.0.1"
+  port: 8765

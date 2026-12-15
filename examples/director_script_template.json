@@ -1,0 +1,188 @@
+{
+  "schema_version": "3.0",
+  "hook_mode": "direct_entry",
+  "hook_zoom_pulse": false,
+  "enable_cue_gate": true,
+  "bgm_speech_db": -19.5,
+  "bgm_pause_db": -15.0,
+  "font_file": "仓耳渔阳体-W05.ttf",
+  "subtitle_font_size": 68,
+  "subtitle_margin_v": 42,
+  "subtitle_outline_width": 5.0,
+  "soft_bottom_vignette": true,
+  "spotlight_backdrop": "left_blur",
+  "video_path": "input/example_stream.mp4",
+  "vtuber_name": "示例主播",
+  "profile": "example_vtuber",
+  "file_prefix": "示例主播_杂谈名场面",
+  "short_title": "什么叫运营不回消息？",
+  "fps": 30.0,
+  "timing_mode": "concat_exact_edge_fade",
+  "title": "【示例主播】什么叫运营在打游戏不回消息？回粉丝不回主播当场破防：扣他五十！",
+  "alt_titles": [
+    "运营昨晚秒回粉丝却无视主播？破案后当场喊扣他五十！",
+    "【示例主播】昨晚求安慰惨遭已读不回，弹幕一语道破真相！"
+  ],
+  "cover_text": "运营打游戏\n不回消息？",
+  "cover_subtext": "回粉丝不回主播 · 扣他五十",
+  "summary": "直播间弹幕起哄找运营剪切片，主播瞬间想起运营居然没回自己消息，结果弹幕补刀昨晚十一点半秒回粉丝，当场触发两级破防质问！",
+  "tags": [
+    "虚拟主播",
+    "VUP",
+    "B站切片",
+    "搞笑杂谈",
+    "日常整活"
+  ],
+  "outro_cta": "喜欢这期切片的话别忘了点赞、投币、收藏三连支持一下主播呀～",
+  "pinned_comment": "> 📢 欢迎在评论区聊聊这期最让你绷不住的名场面！",
+  "chapters": [
+    {
+      "seg_id": "seg_01",
+      "label": "开场引子：弹幕点名找运营剪切片"
+    },
+    {
+      "seg_id": "seg_02",
+      "label": "当场破防：回粉丝却不回主播？！"
+    },
+    {
+      "seg_id": "seg_03",
+      "label": "绝杀收尾：扣他五十！"
+    }
+  ],
+  "framing": {
+    "reframe_mode": "native_full",
+    "face_anchor": [0.54, 0.45],
+    "bottom_ui_bar_pct": 0.0,
+    "use_bottom_scrim": false,
+    "soft_bottom_vignette": true,
+    "spotlight_backdrop": "left_blur",
+    "card_position": "right",
+    "hook_position": "right"
+  },
+  "segments": [
+    {
+      "id": "seg_01",
+      "start": 10.0,
+      "end": 18.5,
+      "topic": "开场引子：找运营剪切片",
+      "crossfade_ms": 30,
+      "preserve_comedic_pause": true,
+      "curated_cues": [
+        {
+          "src_start": 10.15,
+          "src_end": 13.50,
+          "text": "把我刚才那段给我切片切出来！",
+          "highlight_words": []
+        },
+        {
+          "src_start": 14.10,
+          "src_end": 18.20,
+          "text": "他还不回我消息呢！",
+          "highlight_words": []
+        }
+      ]
+    },
+    {
+      "id": "seg_02",
+      "start": 20.0,
+      "end": 34.5,
+      "topic": "两级情绪递进质问",
+      "crossfade_ms": 30,
+      "preserve_comedic_pause": true,
+      "curated_cues": [
+        {
+          "src_start": 20.15,
+          "src_end": 24.00,
+          "text": "他昨天十一点半回你了？！",
+          "highlight_words": []
+        },
+        {
+          "src_start": 24.60,
+          "src_end": 28.50,
+          "text": "他不回我是什么意思啊？",
+          "highlight_words": []
+        },
+        {
+          "src_start": 29.10,
+          "src_end": 34.20,
+          "text": "他不回我是什么意思啊？！",
+          "highlight_words": [],
+          "emotion": "rage"
+        }
+      ]
+    },
+    {
+      "id": "seg_03",
+      "start": 38.0,
+      "end": 53.0,
+      "topic": "扣他五十绝杀收尾",
+      "crossfade_ms": 30,
+      "preserve_comedic_pause": true,
+      "curated_cues": [
+        {
+          "src_start": 38.15,
+          "src_end": 44.80,
+          "text": "什么意思？扣他五十！",
+          "highlight_words": [],
+          "emotion": "rage"
+        },
+        {
+          "src_start": 45.40,
+          "src_end": 52.70,
+          "text": "天天打游戏就往里面充钱！",
+          "highlight_words": []
+        }
+      ]
+    }
+  ],
+  "danmaku_spotlights": [],
+  "head_props": [
+    {
+      "segment_id": "seg_02",
+      "src_start": 24.65,
+      "src_end": 26.50,
+      "prop_type": "question",
+      "pos_x": 1230,
+      "pos_y": 210
+    },
+    {
+      "segment_id": "seg_03",
+      "src_start": 38.20,
+      "src_end": 40.00,
+      "prop_type": "anger",
+      "pos_x": 1225,
+      "pos_y": 220
+    }
+  ],
+  "punchline_cards": [],
+  "commentaries": [],
+  "bgm_dropouts": [
+    {
+      "segment_id": "seg_03",
+      "src_start": 45.35,
+      "src_end": 52.80,
+      "fade_out_ms": 45,
+      "fade_in_ms": 180,
+      "reason": "结尾暴言留白"
+    }
+  ],
+  "sfx_cues": [
+    {
+      "segment_id": "seg_03",
+      "src_time": 38.20,
+      "sfx_type": "bonk",
+      "volume": 0.30,
+      "reason": "扣他五十节奏重音"
+    }
+  ],
+  "camera_cues": [
+    {
+      "segment_id": "seg_02",
+      "src_start": 20.0,
+      "src_end": 34.5,
+      "effect": "cut_zoom",
+      "intensity": 0.14,
+      "anchor": [0.54, 0.45]
+    }
+  ]
+}

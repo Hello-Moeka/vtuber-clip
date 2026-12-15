@@ -1,0 +1,85 @@
+# 祈愿Stella 专属主播档案
+name: "祈愿Stella"
+fan_name: "小宝"
+multi_speaker: false
+
+# FunASR 热词（提高直播间专有名词、粉丝名与盲盒梗识别率）
+hotwords:
+  - "祈愿"
+  - "祈愿Stella"
+  - "小宝"
+  - "心动"
+  - "心动盲盒"
+  - "浪漫城堡"
+  - "城堡"
+  - "电影票"
+  - "电影票女王"
+  - "权杖"
+  - "全站最脸黑主播"
+  - "尼斯湖水怪大汤勺"
+  - "pixiv资深观察员"
+  - "出金了"
+  - "我不得劲"
+
+# 常见 ASR 同音误识别自动纠正表
+corrections:
+  "七月": "祈愿"
+  "情缘": "祈愿"
+  "起源": "祈愿"
+  "强奸": "参见"
+  "全世界里黑": "全站最脸黑"
+  "全民家脸最黑": "全站脸最黑"
+  "时管": "时光"
+  "抽筋了": "出金了"
+  "出惊了": "出金了"
+  "重烧了": "重创了"
+  "赛招": "三张"
+  "心动物": "心动盲盒"
+  "脱口而出": "脱口而出"
+
+# 禁切/隐私保护词清单
+forbidden_keywords:
+  - "真名"
+  - "住址"
+  - "家庭住址"
+  - "身份证"
+  - "手机号"
+  - "黑历史"
+
+source_prefix: "祈愿Stella · 直播录播"
+bgm_path: "assets/bgm/chat_cute_lofi.wav"
+
+style:
+  font_file: "仓耳渔阳体-W05.ttf"
+  main_primary_color: "&H00FFFDF9"     # 奶油雪白 #F9FDFF
+  main_outline_color: "&H0066242E"     # 星夜深蓝紫 #2E2466
+  highlight_color: "&H00FFFDF9"        # 取消句内局部染黄
+  emphasis_primary_color: "&H00FFFDF9"
+  outline_width: 5.2
+  watermark_enabled: false
+
+framing:
+  reframe_mode: "native_full"
+  face_anchor: [0.49, 0.42]
+  bottom_ui_bar_pct: 0.0
+  mild_crop_scale: 1.18
+  studio_crop_box: []
+  use_bottom_scrim: false
+  soft_bottom_vignette: true
+  spotlight_backdrop: "left_blur"
+  card_position: "left"
+  hook_position: "left"
+
+subtitle:
+  font_file: "仓耳渔阳体-W05.ttf"
+  font_size: 68
+  margin_v: 40
+  outline_width: 5.2
+
+vtuber_art:
+  character_image: ""
+  brand_colors:
+    - "主色：奶油雪白 #F9FDFF + 异瞳天蓝 #1EA7FF"
+    - "点缀色：异瞳樱粉红 #FF4C7A + 星芒明黄 #FFE550"
+    - "描边色：星夜深蓝紫 #2E2466"
+  series_elements: "祈愿Stella专属星空猫耳蓝白粉异瞳杂谈切片：1080p 原生满屏保留直播间星空蝴蝶与底部猫咪，左侧虚化承接真实 SC 卡片放大特写，贴底仓耳渔阳体高对比字幕避开粉丝牌栏"

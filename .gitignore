@@ -1,0 +1,40 @@
+# Python & virtualenvs
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Model & runtime caches
+.cache/
+dist/
+
+# Machine-local skill engine pointer
+engine_config.json
+
+# Personal VODs, intermediate audio/frames, and rendered deliverables
+input/*
+!input/.gitkeep
+work/*
+!work/.gitkeep
+output/*
+!output/.gitkeep
+
+# Auto-synthesized WAV assets (regenerated automatically on first run if absent)
+assets/bgm/*.wav
+assets/sfx/*.wav
+!assets/bgm/.gitkeep
+!assets/sfx/.gitkeep
+
+# Heavy scraped research media (keep distilled markdown guides tracked)
+research/bili_style/video_frames/
+research/bili_style/covers_sample/
+research/bili_style/*.json
+research/bili_style/scripts/inspect_meta_*.json
+
+# Personal cover outputs & test PNGs in repo root
+/vtuber_art_covers/
+/vtuber_art_dir3_nochar_16x9.png
+/vtuber_art_dir3_nochar_4x3.png
+/米花花_去绿幕透明立绘_14.3s_4xHD.png
