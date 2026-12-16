@@ -1,0 +1,91 @@
+<svg viewBox="0 0 950 310" width="950" xmlns="http://www.w3.org/2000/svg">
+  <style>
+    text { font-family: 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif; }
+  </style>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="2" refY="4" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0,0 L8,4 L0,8 L2,4 z" fill="#64748b"/>
+    </marker>
+    <marker id="arrow-blue" markerWidth="8" markerHeight="8" refX="2" refY="4" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0,0 L8,4 L0,8 L2,4 z" fill="#3b82f6"/>
+    </marker>
+    <marker id="arrow-purple" markerWidth="8" markerHeight="8" refX="2" refY="4" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0,0 L8,4 L0,8 L2,4 z" fill="#a855f7"/>
+    </marker>
+    <marker id="arrow-orange" markerWidth="8" markerHeight="8" refX="2" refY="4" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0,0 L8,4 L0,8 L2,4 z" fill="#f59e0b"/>
+    </marker>
+    <marker id="arrow-green" markerWidth="8" markerHeight="8" refX="2" refY="4" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0,0 L8,4 L0,8 L2,4 z" fill="#22c55e"/>
+    </marker>
+  </defs>
+
+  <!-- White background canvas for GitHub light/dark parity -->
+  <rect x="0" y="0" width="950" height="310" fill="#ffffff"/>
+
+  <!-- Title: content left=24, right=926, center=475; top margin=22, y = 22 + 16*0.75 = 34 -->
+  <text x="475" y="34" font-size="16" fill="#1e293b" text-anchor="middle">vclip &amp; vtuber-clip 全形态分诊与极速交付管线</text>
+
+  <!-- 1. Bottom layer: dashed grouping containers (x: 24..230, 256..462, 488..694, 720..926; w=206, gap=26) -->
+  <!-- Group 1: x=24, y=56, w=206, h=176, right=230, bottom=232 -->
+  <rect x="24" y="56" width="206" height="176" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-dasharray="6,4"/>
+  <text x="34" y="70" font-size="11" fill="#64748b">1. 素材输入与侦察</text>
+
+  <!-- Group 2: x=256, y=56, w=206, h=176, right=462, bottom=232 -->
+  <rect x="256" y="56" width="206" height="176" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-dasharray="6,4"/>
+  <text x="266" y="70" font-size="11" fill="#64748b">2. Triage-Router 分诊路由</text>
+
+  <!-- Group 3: x=488, y=56, w=206, h=176, right=694, bottom=232 -->
+  <rect x="488" y="56" width="206" height="176" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-dasharray="6,4"/>
+  <text x="498" y="70" font-size="11" fill="#64748b">3. 原子工具与渲染引擎</text>
+
+  <!-- Group 4: x=720, y=56, w=206, h=176, right=926, bottom=232 -->
+  <rect x="720" y="56" width="206" height="176" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-dasharray="6,4"/>
+  <text x="730" y="70" font-size="11" fill="#64748b">4. 极速直出交付</text>
+
+  <!-- 2. Middle layer: inter-group connectors (y=144, gap=26px: +5 start, -11 end -> 10px visible line) -->
+  <path d="M235,144 L 245,144" fill="none" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arrow-blue)"/>
+  <path d="M467,144 L 477,144" fill="none" stroke="#a855f7" stroke-width="1.5" marker-end="url(#arrow-purple)"/>
+  <path d="M699,144 L 709,144" fill="none" stroke="#f59e0b" stroke-width="1.5" marker-end="url(#arrow-orange)"/>
+
+  <!-- 3. Top layer: solid content boxes (w=176, h=54; top y=82..136, bottom y=162..216, gap=26) -->
+  <!-- Stage 1 Boxes (center x=127) -->
+  <rect x="39" y="82" width="176" height="54" rx="6" fill="#dbeafe" stroke="#3b82f6"/>
+  <text x="127" y="104" font-size="12" fill="#1e40af" text-anchor="middle">录播 / 绿幕 / 翻唱</text>
+  <text x="127" y="122" font-size="10" fill="#1e40af" text-anchor="middle">弹幕 XML · 独立干声 · B-roll</text>
+
+  <rect x="39" y="162" width="176" height="54" rx="6" fill="#dbeafe" stroke="#3b82f6"/>
+  <text x="127" y="184" font-size="12" fill="#1e40af" text-anchor="middle">音频定性与标尺探帧</text>
+  <text x="127" y="202" font-size="10" fill="#1e40af" text-anchor="middle">analyze · inspect-frames</text>
+
+  <!-- Stage 2 Boxes (center x=359) -->
+  <rect x="271" y="82" width="176" height="54" rx="6" fill="#f3e8ff" stroke="#a855f7"/>
+  <text x="359" y="104" font-size="12" fill="#6b21a8" text-anchor="middle">16:9 杂谈 / 多梗 / 返修</text>
+  <text x="359" y="122" font-size="10" fill="#6b21a8" text-anchor="middle">single · multi · redesign</text>
+
+  <rect x="271" y="162" width="176" height="54" rx="6" fill="#f3e8ff" stroke="#a855f7"/>
+  <text x="359" y="184" font-size="12" fill="#6b21a8" text-anchor="middle">竖屏插播 · 绿幕 · 歌切 PV</text>
+  <text x="359" y="202" font-size="10" fill="#6b21a8" text-anchor="middle">portrait · live2d · song-pv</text>
+
+  <!-- Stage 3 Boxes (center x=591) -->
+  <rect x="503" y="82" width="176" height="54" rx="6" fill="#fef3c7" stroke="#f59e0b"/>
+  <text x="591" y="104" font-size="12" fill="#b45309" text-anchor="middle">media_tools.py 原子工具</text>
+  <text x="591" y="122" font-size="10" fill="#b45309" text-anchor="middle">check-font · snap-cuts · sync</text>
+
+  <rect x="503" y="162" width="176" height="54" rx="6" fill="#fef3c7" stroke="#f59e0b"/>
+  <text x="591" y="184" font-size="12" fill="#b45309" text-anchor="middle">反AI体检与零漂移合成</text>
+  <text x="591" y="202" font-size="10" fill="#b45309" text-anchor="middle">audit · uvr5 · mix · render</text>
+
+  <!-- Stage 4 Boxes (center x=823) -->
+  <rect x="735" y="82" width="176" height="54" rx="6" fill="#d1fae5" stroke="#22c55e"/>
+  <text x="823" y="104" font-size="12" fill="#166534" text-anchor="middle">成品成片 &amp; ASS 字幕</text>
+  <text x="823" y="122" font-size="10" fill="#166534" text-anchor="middle">1080p30/60 · 竖屏 · HDR/DV</text>
+
+  <rect x="735" y="162" width="176" height="54" rx="6" fill="#d1fae5" stroke="#22c55e"/>
+  <text x="823" y="184" font-size="12" fill="#166534" text-anchor="middle">剪映 11.9.3+ 双轨工程包</text>
+  <text x="823" y="202" font-size="10" fill="#166534" text-anchor="middle">净片 · 分轨WAV · 投稿元数据</text>
+
+  <!-- 4. Bottom feedback loop: Group 4 (823,232) -> Group 3 (591,232) -->
+  <path d="M823,237 C 823,268 591,268 591,243" fill="none" stroke="#22c55e" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#arrow-green)"/>
+  <text x="707" y="284" font-size="10" fill="#64748b" text-anchor="middle">人工验片满意度反馈 → --recomposite-only / audio-preview 按需精修</text>
+</svg>
